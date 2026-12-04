@@ -267,6 +267,9 @@ export function buildRadar(
   });
   const multipleByCategory = new Map(multiples.map((m) => [m.category, m.used]));
 
+  // The peer table shows the ratio the multiple is built from: each peer's
+  // ratio capped at the 90th percentile, the same cap the median uses, so
+  // the table never shows a number the stated median contradicts.
   const comparables: Record<string, Comparable[]> = {};
   for (const category of categories) {
     comparables[category] = live
@@ -278,7 +281,7 @@ export function buildRadar(
         symbol: p.symbol,
         mcap_usd: p.mcap_usd!,
         tvl_usd: p.tvl_usd,
-        ratio: roundTo(p.mcap_usd! / p.tvl_usd, 2),
+        ratio: roundTo(Math.min(p.mcap_usd! / p.tvl_usd, ratioCap), 2),
       }));
   }
 
