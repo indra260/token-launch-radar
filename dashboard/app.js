@@ -175,7 +175,7 @@
       '</div>' +
       (multiple
         ? '<p class="sub">Category multiple: ' + multiple.sample + ' live peer' + (multiple.sample === 1 ? '' : 's') + ', median ' +
-          multiple.median.toFixed(4) + '×, shrunk multiple ' + multiple.used.toFixed(4) + '×.</p>'
+          multiple.median.toFixed(4) + '× (each peer capped at the 90th percentile), shrunk multiple ' + multiple.used.toFixed(4) + '×.</p>'
         : '<p class="sub">Category multiple: no live peers in ' + esc(row.category || 'this category') + ', so the radar uses the global median ' + meta.global_median_multiple.toFixed(4) + '×.</p>') +
       '<h3>Risk notes</h3>' +
       row.risk_flags.map(function (f) {
@@ -186,7 +186,9 @@
         ? '<h3>Live peers in ' + esc(row.category) + ' (by market cap)</h3>' +
           '<table class="peers"><thead><tr><th>Protocol</th><th>Token</th>' +
           '<th class="num">Market cap</th><th class="num">TVL</th><th class="num">Ratio</th></tr></thead>' +
-          '<tbody>' + peerRows + '</tbody></table>'
+          '<tbody>' + peerRows + '</tbody></table>' +
+          '<p class="sub">Peer ratios are capped at the 90th percentile (' + meta.ratio_cap_multiple.toFixed(4) +
+          '×), the same cap the category median above uses.</p>'
         : '<p class="sub">No tokened protocol in ' + esc(row.category || 'this category') + ' records both a market cap and TVL, so there is no peer table for this category.</p>') +
       '<h3>Farm plan</h3><ol>' +
       row.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
