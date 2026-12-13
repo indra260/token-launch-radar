@@ -70,6 +70,16 @@ export interface Comparable {
   ratio: number;
 }
 
+export interface Validation {
+  live_peers: number;
+  loo_median_abs_log10: number;
+  loo_within_2x: number;
+  global_loo_median_abs_log10: number;
+  global_loo_within_2x: number;
+  thin_categories: number;
+  candidates_without_peers: number;
+}
+
 export interface RadarData {
   meta: {
     as_of: string;
@@ -86,6 +96,7 @@ export interface RadarData {
   };
   multiples: CategoryMultiple[];
   comparables: Record<string, Comparable[]>;
+  validation: Validation;
   rows: BoardRow[];
 }
 
@@ -324,6 +335,49 @@ export function buildRadar(
     row.farm_steps = farmSteps(bySlug.get(row.slug)!, row.age_years, row.implied_value_usd, row.rank, rows.length);
   });
 
+  // Honest check of the pricing yardstick itself: leave one live peer out,
+  // reprice it from the rest exactly as a candidate is priced (same cap,
+  // same shrinkage), and measure the miss in orders of magnitude. The
+  // global-median-only yardstick gets the same treatment, so a reader can
+  // see what the category step does and does not buy. This never feeds the
+  // ranking; it is printed beside it so the implied values carry their
+  // measured uncertainty instead of false precision.
+  const looErrors = (categoryAware: boolean): number[] =>
+    live.map((peer, i) => {
+      const rest = live.filter((_, j) => j !== i);
+      const restRatios = rest.map((p) => p.mcap_usd! / p.tvl_usd).sort((a, b) => a - b);
+      const restGlobal = medianOf(restRatios);
+      let multiple = restGlobal;
+      if (categoryAware && peer.category !== null) {
+        const restCap = restRatios[Math.ceil(0.9 * restRatios.length) - 1]!;
+        const peers = rest
+          .filter((p) => p.category === peer.category)
+          .map((p) => Math.min(p.mcap_usd! / p.tvl_usd, restCap));
+        if (peers.length > 0) {
+          const med = medianOf([...peers].sort((a, b) => a - b));
+          multiple = (peers.length * med + 24 * restGlobal) / (peers.length + 24);
+        }
+      }
+      return Math.abs(Math.log10((peer.tvl_usd * multiple) / peer.mcap_usd!));
+    });
+  const summarise = (errors: number[]) => ({
+    median: roundTo(medianOf([...errors].sort((a, b) => a - b)), 4),
+    within2x: roundTo(errors.filter((e) => e <= Math.log10(2)).length / errors.length, 4),
+  });
+  const loo = summarise(looErrors(true));
+  const globalLoo = summarise(looErrors(false));
+  const validation: Validation = {
+    live_peers: live.length,
+    loo_median_abs_log10: loo.median,
+    loo_within_2x: loo.within2x,
+    global_loo_median_abs_log10: globalLoo.median,
+    global_loo_within_2x: globalLoo.within2x,
+    thin_categories: multiples.filter((m) => m.sample < 3).length,
+    candidates_without_peers: candidates.filter(
+      (p) => p.category === null || !multipleByCategory.has(p.category),
+    ).length,
+  };
+
   const preToken = snapshot.protocols.filter((p) => p.gecko_id === null && p.symbol === null).length;
   const radar: RadarData = {
     meta: {
@@ -341,6 +395,7 @@ export function buildRadar(
     },
     multiples,
     comparables,
+    validation,
     rows,
   };
   return { board: rows, radar };
