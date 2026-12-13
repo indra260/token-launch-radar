@@ -41,6 +41,39 @@
     'Global median multiple ' + meta.global_median_multiple +
     ', ratio cap ' + meta.ratio_cap_multiple + '.';
 
+  // Validation note and the full multiples table: the evidence behind the
+  // ranking, printed with it. The leave-one-out figures are computed by
+  // main.ts from the same snapshot, repricing each live peer from the rest.
+  var v = data.validation;
+  if (v) {
+    var typical = Math.pow(10, v.loo_median_abs_log10).toFixed(1);
+    $('validation-text').textContent =
+      'How far to trust an implied value: repricing each of the ' + v.live_peers +
+      ' live peers from the others (leave-one-out, same cap and shrinkage) misses its ' +
+      'actual market cap by a typical factor of about ' + typical + '×, and lands within ' +
+      '2× for ' + Math.round(v.loo_within_2x * 100) + '% of peers. Pricing every peer at ' +
+      'the single global median instead misses by a typical ' +
+      Math.pow(10, v.global_loo_median_abs_log10).toFixed(1) + '× and lands within 2× for ' +
+      Math.round(v.global_loo_within_2x * 100) + '% — so the category step is a weak ' +
+      'signal, not a price. Read the board as an ordering of where a launch would be ' +
+      'biggest if it priced like its peers, not as a valuation. ' + v.thin_categories +
+      ' categories rest on fewer than three live peers, and ' + v.candidates_without_peers +
+      ' candidates have no live peer in their category at all.';
+  }
+  var multRows = (data.multiples || []).slice().sort(function (a, b) {
+    return b.used - a.used;
+  }).map(function (m) {
+    var weight = Math.round((m.sample / (m.sample + 24)) * 100);
+    return '<tr><td>' + esc(m.category) + '</td><td class="num">' + m.sample + '</td>' +
+      '<td class="num">' + m.median.toFixed(4) + '×</td>' +
+      '<td class="num">' + m.used.toFixed(4) + '×</td>' +
+      '<td class="num">' + weight + '% category / ' + (100 - weight) + '% global</td></tr>';
+  }).join('');
+  $('multiples').innerHTML =
+    '<table class="peers"><thead><tr><th>Category</th><th class="num">Live peers</th>' +
+    '<th class="num">Peer median (capped)</th><th class="num">Multiple used</th>' +
+    '<th class="num">Shrinkage weight</th></tr></thead><tbody>' + multRows + '</tbody></table>';
+
   // Category picker, from the board itself.
   var categories = [];
   rows.forEach(function (r) {
@@ -175,7 +208,10 @@
       '</div>' +
       (multiple
         ? '<p class="sub">Category multiple: ' + multiple.sample + ' live peer' + (multiple.sample === 1 ? '' : 's') + ', median ' +
-          multiple.median.toFixed(4) + '× (each peer capped at the 90th percentile), shrunk multiple ' + multiple.used.toFixed(4) + '×.</p>'
+          multiple.median.toFixed(4) + '× (each peer capped at the 90th percentile), shrunk multiple ' + multiple.used.toFixed(4) + '×.' +
+          (multiple.sample < 3
+            ? ' That is a thin category: most of this multiple is the global median, so treat the implied value as an ordering signal, not a price.'
+            : '') + '</p>'
         : '<p class="sub">Category multiple: no live peers in ' + esc(row.category || 'this category') + ', so the radar uses the global median ' + meta.global_median_multiple.toFixed(4) + '×.</p>') +
       '<h3>Risk notes</h3>' +
       row.risk_flags.map(function (f) {
