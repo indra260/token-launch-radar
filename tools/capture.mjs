@@ -6,9 +6,9 @@
 //   node tools/capture.mjs --dir <dir holding dashboard/ + data.js>
 //                          --out <screenshots dir> [--chrome <binary>]
 //
-// Takes three shots: the board, Gauntlet's detail view scrolled to the end,
-// and the watchlist-filtered board. Viewports are fixed so repeated runs
-// render the same pixels.
+// Takes three shots: the board, Gauntlet's detail view scrolled to the
+// detail card, and the watchlist-filtered board. Viewports are fixed so
+// repeated runs render the same pixels.
 
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ const SHOTS = [
     url: 'dashboard/index.html?detail=gauntlet',
     width: 1440,
     height: 1080,
-    scrollToEnd: true,
+    scrollToDetail: true,
   },
   { file: '3-filtered.png', url: 'dashboard/index.html?flags=watchlist', width: 1440, height: 900, rows: 40 },
 ];
@@ -154,10 +154,10 @@ async function main() {
       if (rowCount !== expectedRows) {
         throw new Error(`${shot.file}: board rendered ${rowCount} rows, expected ${expectedRows}`);
       }
-      if (shot.scrollToEnd) {
+      if (shot.scrollToDetail) {
         await browser.send(
           'Runtime.evaluate',
-          { expression: `window.scrollTo(0, document.body.scrollHeight)` },
+          { expression: `document.getElementById('detail').scrollIntoView()` },
           sessionId,
         );
         await sleep(400);
