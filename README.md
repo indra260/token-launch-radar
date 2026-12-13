@@ -31,6 +31,14 @@ the implied value of a launch at peer prices.
    little more). The result is the implied value, and the board is sorted by
    it, highest first.
 
+4. **The yardstick is checked, in the open.** The program reprices each live
+   peer from the others (leave-one-out, same cap and shrinkage) and prints the
+   miss beside the board: on this snapshot a typical miss of about 5.3×, within
+   2× for 27% of peers — barely different from pricing everything at the single
+   global median. The category step is a weak signal, so the board is an
+   ordering, not a valuation, and the dashboard shows every category multiple
+   with its peer count and shrinkage weight so thin categories are visible.
+
 Every row also carries risk notes drawn from its own record — watchlist
 membership, a fast-falling or fast-growing TVL, a short or missing track
 record, a single-chain footprint, a TVL under the watchlist floor — and a
